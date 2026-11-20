@@ -240,8 +240,8 @@ Agreed by the team. Everyone's code must follow these.
 
 | Item | Value |
 |------|-------|
-| Sample rate | 22050 Hz |
-| Clip length | 10 s (clips are at most 5 s, so shorter ones are padded; Member 4 confirms the final length) |
+| Sample rate | 32000 Hz (matches PANNs; keeps the high-pitched insects) |
+| Clip length | 5 s (clips are 1 to 5 s; shorter ones are padded). Spectrogram shape `(1, 128, 501)`: hop 320, n_fft 1024 |
 | Mel bins | 128 |
 | Seed | 42 |
 | Cross-validation | 5-fold multi-label stratified, saved in `data/folds.csv` |
