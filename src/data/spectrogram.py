@@ -12,9 +12,10 @@ log-mel spectrogram from the audio.
 All settings come from configs/default.yaml (audio section):
     sample_rate, duration (pad/crop length), n_mels, n_fft, hop_length, fmin, fmax, top_db
 
-Fixed length: every clip is padded with silence at the END (or cropped) to
-exactly audio.duration seconds BEFORE the spectrogram is made, so
+Fixed length: the spectrogram is made from the real audio only (cropped to audio.duration),
+then padded at the END with exact zeros to
     T = 1 + (sample_rate * duration) // hop_length
+(padding the audio instead would make the "silence" a different non-zero level for every clip).
 NIPS4B clips are 1.0 to 5.004 s long. The real (unpadded) length of each clip is
 written to data/processed/train_index.csv / test_index.csv.
 
@@ -54,18 +55,21 @@ def audio_to_spectrogram(path, cfg=None):
     n_samples = int(round(a.duration * a.sample_rate))
 
     y, _ = librosa.load(path, sr=a.sample_rate, mono=True)
-    y = y[:n_samples] if len(y) >= n_samples else np.pad(y, (0, n_samples - len(y)))
+    y = y[:n_samples]
+    blank = np.zeros((1, a.n_mels, n_frames(cfg)), dtype=np.float32)
+    if len(y) == 0:
+        return blank
 
     mel = librosa.feature.melspectrogram(
         y=y, sr=a.sample_rate, n_fft=a.n_fft, hop_length=a.hop_length,
         n_mels=a.n_mels, fmin=a.fmin, fmax=a.fmax or a.sample_rate / 2, power=2.0,
     )
     if mel.max() <= 1e-10:                      # completely silent file
-        return np.zeros((1, a.n_mels, n_frames(cfg)), dtype=np.float32)
+        return blank
 
     db = librosa.power_to_db(mel, ref=np.max, top_db=a.top_db)   # [-top_db, 0]
-    spec = (db + a.top_db) / a.top_db                             # [0, 1]
-    return spec[np.newaxis].astype(np.float32)
+    blank[0, :, :mel.shape[1]] = (db + a.top_db) / a.top_db       # [0, 1], rest stays exactly 0
+    return blank
 
 
 def clip_id(wav_path):
