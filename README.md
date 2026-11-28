@@ -214,16 +214,41 @@ What exists today is marked with a tick. The rest is added step by step as the t
 requirements.txt           [x] the Python libraries to install
 configs/default.yaml       [x] shared settings (the single source of truth)
 src/config.py              [x] loads configs/default.yaml, allows key=value overrides
-src/data/                  [ ] labels, folds, dataset, spectrogram function
-src/models/                [ ] model factory (timm models, custom CNN, PANNs, SED)
-src/train/                 [ ] training loop, losses
-src/eval/                  [ ] metrics (ROC-AUC, mAP), Grad-CAM
-notebooks/                 [ ] EDA and experiments
-app/                       [ ] Gradio demo
-api/                       [ ] FastAPI service
-tests/                     [ ] automatic tests
+src/data/                  [x] spectrogram.py, clean_spectrograms.py, labels.py, folds.py, dataset.py, augment.py
+src/models/factory.py      [x] build_model(name): any timm model, or our own via @register (custom CNN, PANNs, SED: to add)
+src/train/                 [x] train.py (training loop, 5-fold CV), losses.py (BCE, focal)
+src/eval/metrics.py        [x] micro / macro ROC-AUC, mAP   (Grad-CAM: to add)
+src/predict.py             [x] predict(audio_path) from PyTorch checkpoints, Kaggle submission file
+src/export_onnx.py         [x] checkpoints -> one ONNX model (+ int8 comparison)
+src/onnx_predict.py        [x] inference from the ONNX bundle (no torch)
+api/main.py                [x] FastAPI: POST /predict, GET /health, UI at /ui
+app/app.py                 [x] Gradio demo
+Dockerfile                 [x] API + UI in one container
+notebooks/                 [x] 01_eda_verni.ipynb, colab_train.ipynb
+tests/                     [x] pytest suite on fake data (no download needed)
 data/                      not in git: the Kaggle download (see section 2)
 ```
+
+### Train, export, serve (the whole path)
+```
+python -m src.data.folds                      # data/folds.csv (committed, only if missing)
+python -m src.data.spectrogram                # WAV -> data/processed/{train,test}/*.npy
+python -m src.train.train train.fold=-1 run_name=effb0_cv     # 5-fold CV (use Colab: notebooks/colab_train.ipynb)
+python -m src.predict --run outputs/effb0_cv --submission     # Kaggle CSV for the 1000 test clips
+python -m src.export_onnx --run outputs/effb0_cv --out model  # ONNX bundle in ./model
+uvicorn api.main:app --port 8000              # API: /docs, /health, /predict   UI: /ui
+python -m app.app                             # or the Gradio UI alone (port 7860)
+docker build -t bird-api . && docker run -p 8000:8000 bird-api
+```
+Call the API: `curl -F "file=@clip.wav" "http://localhost:8000/predict?top_k=5"`.
+`pytest -q` runs all tests on fake data.
+
+Notes
+- The ONNX export averages all fold models into one model and checks that it matches PyTorch.
+- The script also tries int8 quantization and prints size, speed and accuracy change. For EfficientNet-B0 it
+  was **not** usable (probabilities changed by up to 0.96 and it was slower), so we deploy fp32.
+- The Docker image needs `./model` (copy it in after `src.export_onnx`); it is not in git.
+- For Hugging Face Spaces (Docker SDK), use this same Dockerfile and set the app port to 8000.
 
 ### Changing settings without editing the file
 Any value in `configs/default.yaml` can be overridden for one run, in code:
@@ -280,7 +305,7 @@ Agreed by the team. Everyone's code must follow these.
 
 | Week | Goal |
 |------|------|
-| 1 | EDA, spectrogram function, baseline score, training loop, repo set up |
+| 1 | EDA, spectrogram function, baseline score, training loop, repo set up (done except the baseline score) |
 | 2 | Custom CNN, first transfer-learning model, metrics module |
 | 3 | PANNs / sound event detection (SED), focal loss, augmentation experiments, Grad-CAM, start UI/API |
 | 4 | Ensemble, ONNX, ablation table, deployment, README results table, slides, demo video |
