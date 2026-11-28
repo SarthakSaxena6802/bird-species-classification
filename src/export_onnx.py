@@ -24,14 +24,19 @@ from src.predict import BirdPredictor
 
 
 class Averaged(torch.nn.Module):
-    """sigmoid of every fold model, averaged -> probabilities (B, num_classes)."""
+    """sigmoid of every fold model, averaged -> probabilities (B, num_classes).
+    SED models also return per-time-step probabilities (B, T', num_classes) as a second output."""
 
     def __init__(self, models):
         super().__init__()
         self.models = torch.nn.ModuleList(models)
+        self.sed = all(hasattr(m, "frame_probs") for m in models)
 
     def forward(self, x):
-        return torch.stack([torch.sigmoid(m(x)) for m in self.models]).mean(0)
+        probs = torch.stack([torch.sigmoid(m(x)) for m in self.models]).mean(0)
+        if self.sed:
+            return probs, torch.stack([m.frame_probs(x) for m in self.models]).mean(0)
+        return probs
 
 
 def session(path):
@@ -47,16 +52,18 @@ def export_bundle(run_dir, out_dir=None):
     model = Averaged(predictor.models).cpu().eval()
     x = torch.randn(2, 1, cfg.audio.n_mels, n_frames(cfg))
 
+    names = ["probs", "frames"] if model.sed else ["probs"]
     torch.onnx.export(model, x[:1], str(out / "model.onnx"), input_names=["spec"],
-                      output_names=["probs"], dynamic_axes={"spec": {0: "batch"}, "probs": {0: "batch"}},
+                      output_names=names, dynamic_axes={n: {0: "batch"} for n in ["spec"] + names},
                       opset_version=17, dynamo=False)
     (out / "meta.json").write_text(json.dumps({
         "species": predictor.species, "audio": OmegaConf.to_container(cfg.audio)}))
 
     with torch.no_grad():
-        expected = model(x).numpy()
-    got = session(out / "model.onnx").run(None, {"spec": x.numpy()})[0]
-    diff = float(np.abs(expected - got).max())
+        expected = model(x)
+    expected = [e.numpy() for e in (expected if model.sed else [expected])]
+    got = session(out / "model.onnx").run(None, {"spec": x.numpy()})
+    diff = max(float(np.abs(e - g).max()) for e, g in zip(expected, got))
     assert diff < 1e-4, f"ONNX output differs from PyTorch by {diff}"
     return out
 

@@ -18,3 +18,5 @@ uvicorn>=0.27
 httpx>=0.26
 python-multipart>=0.0.9
 gradio>=4.0
+tabulate>=0.9
+wandb>=0.16

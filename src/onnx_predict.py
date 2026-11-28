@@ -23,9 +23,14 @@ class OnnxPredictor:
         self.cfg = OmegaConf.create({"audio": meta["audio"]})
         self.session = ort.InferenceSession(str(d / model_file), providers=["CPUExecutionProvider"])
 
+    def run(self, spec):
+        """spec: (1, n_mels, T) -> (probs (species,), frames (T', species) or None for non-SED models)."""
+        out = self.session.run(None, {"spec": spec[None].astype(np.float32)})
+        return out[0][0], (out[1][0] if len(out) > 1 else None)
+
     def predict_spec(self, spec):
         """spec: (1, n_mels, T) -> {species: probability}, highest first."""
-        probs = self.session.run(None, {"spec": spec[None].astype(np.float32)})[0][0]
+        probs = self.run(spec)[0]
         return {self.species[i]: float(probs[i]) for i in np.argsort(-probs)}
 
     def predict(self, audio_path):
