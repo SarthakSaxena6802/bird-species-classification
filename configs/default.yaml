@@ -11,12 +11,12 @@ paths:
   output_dir: outputs
 
 audio:                  # agreed conventions
-  sample_rate: 22050
-  duration: 10.0
+  sample_rate: 32000
+  duration: 5.0
   n_mels: 128
   # spectrogram details (src/data/spectrogram.py)
   n_fft: 1024           # FFT window, in samples
-  hop_length: 256       # step between frames, in samples
+  hop_length: 320       # step between frames, in samples (10 ms at 32 kHz)
   fmin: 100.0           # drops wind / handling rumble below this
   fmax: null            # null = sample_rate / 2
   top_db: 80.0          # log-mel floor: loudest point minus this many dB
