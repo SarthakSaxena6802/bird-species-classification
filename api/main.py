@@ -1,4 +1,5 @@
-"""FastAPI service: POST /predict (audio file -> species probabilities), GET /health, UI at /ui.
+"""FastAPI service: POST /predict (audio file -> species probabilities), GET /health, UI at /ui
+(and / redirects to the UI).
 
     uvicorn api.main:app --port 8000        # model bundle in ./model (or set MODEL_DIR)
 """
@@ -9,6 +10,7 @@ from pathlib import Path
 
 import gradio as gr
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.responses import RedirectResponse
 
 from app.app import demo
 from src.onnx_predict import get_predictor
@@ -23,6 +25,11 @@ def predictor_or_503():
         return get_predictor()
     except Exception as e:
         raise HTTPException(503, f"Model not loaded: {e}") from e
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse("/ui")
 
 
 @app.get("/health")
