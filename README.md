@@ -215,9 +215,15 @@ requirements.txt           [x] the Python libraries to install
 configs/default.yaml       [x] shared settings (the single source of truth)
 src/config.py              [x] loads configs/default.yaml, allows key=value overrides
 src/data/                  [x] spectrogram.py, clean_spectrograms.py, labels.py, folds.py, dataset.py, augment.py
-src/models/factory.py      [x] build_model(name): any timm model, or our own via @register (custom CNN, PANNs, SED: to add)
+src/baseline_mfcc.py       [x] MFCC + Random Forest / Logistic Regression baseline (the score to beat)
+src/models/factory.py      [x] build_model(name): any timm model, or our own via @register
+src/models/custom_cnn.py   [x] small CNN from scratch ("custom_cnn")
+src/models/sed.py          [x] CNN + attention, also says WHEN a species calls ("sed_effnet_b0")
+src/models/panns.py        [x] PANNs CNN14 pretrained on AudioSet ("panns_cnn14")
 src/train/                 [x] train.py (training loop, 5-fold CV), losses.py (BCE, focal)
-src/eval/metrics.py        [x] micro / macro ROC-AUC, mAP   (Grad-CAM: to add)
+src/eval/metrics.py        [x] micro / macro ROC-AUC, mAP
+src/eval/gradcam.py        [x] Grad-CAM heatmaps (which part of the spectrogram the model used)
+src/eval/compare.py        [x] results table, ensembles, per-species errors, F1 thresholds
 src/predict.py             [x] predict(audio_path) from PyTorch checkpoints, Kaggle submission file
 src/export_onnx.py         [x] checkpoints -> one ONNX model (+ int8 comparison)
 src/onnx_predict.py        [x] inference from the ONNX bundle (no torch)
@@ -233,7 +239,10 @@ data/                      not in git: the Kaggle download (see section 2)
 ```
 python -m src.data.folds                      # data/folds.csv (committed, only if missing)
 python -m src.data.spectrogram                # WAV -> data/processed/{train,test}/*.npy
+python -m src.baseline_mfcc                   # baseline scores (needs only the MFCC files, 1.5 min on CPU)
 python -m src.train.train train.fold=-1 run_name=effb0_cv     # 5-fold CV (use Colab: notebooks/colab_train.ipynb)
+python -m src.eval.compare --ensemble effb0_cv sed_cv --per-class ensemble --write docs/results.md
+python -m src.eval.gradcam --run outputs/effb0_cv --audio clip.wav --out cam.png
 python -m src.predict --run outputs/effb0_cv --submission     # Kaggle CSV for the 1000 test clips
 python -m src.export_onnx --run outputs/effb0_cv --out model  # ONNX bundle in ./model
 uvicorn api.main:app --port 8000              # API: /docs, /health, /predict   UI: /ui
@@ -318,9 +327,26 @@ The table is filled in as experiments finish (5-fold CV, same folds for every mo
 
 | Model | micro AUC | macro AUC | mAP | Notes |
 |-------|-----------|-----------|-----|-------|
-| MFCC + Random Forest (baseline) | | | | |
+| MFCC + Random Forest (baseline) | 0.9275 | 0.9121 | 0.5104 | 136 summary features per clip |
+| MFCC + Logistic Regression (baseline) | 0.8812 | 0.8630 | 0.3224 | same features, standardised |
 | Custom CNN | | | | |
 | ResNet18 (ImageNet) | | | | |
 | EfficientNet-B0 (ImageNet) | | | | |
 | PANNs CNN14 (AudioSet) | | | | |
 | Ensemble | | | | |
+
+Baseline rows are real (5-fold CV, out-of-fold, seed 42). A sanity check with shuffled labels gives 0.48
+and a "no audio" class-prior predictor gives 0.57, so the 0.93 is real signal, and it is a **high bar**
+for the CNNs. The other rows are filled from `docs/results.md` after the Colab runs
+(`notebooks/colab_train.ipynb` runs every model and the ablations).
+
+**Ablation study** (EfficientNet-B0, one change at a time; run by the notebook): focal loss, mixup,
+no augmentation, heavy spectrogram cleaning.
+
+| Change | micro AUC | macro AUC | mAP |
+|--------|-----------|-----------|-----|
+| none (reference) | | | |
+| focal loss | | | |
+| mixup 0.4 | | | |
+| no augmentation | | | |
+| heavy cleaning (Shreya's) | | | |

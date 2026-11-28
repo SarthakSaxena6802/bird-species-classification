@@ -55,3 +55,7 @@ augment:
   freq_mask_width: 16
   time_masks: 2
   time_mask_width: 30
+
+logging:
+  wandb: false          # true = log metrics to Weights & Biases (needs `wandb login`)
+  project: bird-species-nips4b

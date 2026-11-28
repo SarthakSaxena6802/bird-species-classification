@@ -81,6 +81,12 @@ def train_fold(cfg, fold):
     scaler = torch.amp.GradScaler("cuda", enabled=amp)
     criterion = get_loss(cfg.train.loss)
 
+    wandb_run = None
+    if cfg.logging.wandb:
+        import wandb
+        wandb_run = wandb.init(project=cfg.logging.project, name=f"{out_dir.name}_fold{fold}",
+                               config=OmegaConf.to_container(cfg), reinit=True)
+
     print(f"fold {fold}: {len(train_ds)} train / {len(val_ds)} val clips, "
           f"model {cfg.model.name}, device {device}")
     rng = np.random.default_rng(cfg.seed)
@@ -110,6 +116,8 @@ def train_fold(cfg, fold):
         row = {"epoch": epoch, "train_loss": float(np.mean(losses)),
                **compute_metrics(val_ds.labels, probs), "time_s": round(time.time() - start, 1)}
         history.append(row)
+        if wandb_run:
+            wandb_run.log(row)
 
         score = row[cfg.train.monitor]
         improved = score > best
@@ -128,6 +136,8 @@ def train_fold(cfg, fold):
             break
 
     pd.DataFrame(history).to_csv(out_dir / f"history_fold{fold}.csv", index=False)
+    if wandb_run:
+        wandb_run.finish()
     print(f"fold {fold} best epoch {best_epoch}: {cfg.train.monitor} = {best:.4f}")
     return history[best_epoch - 1]
 

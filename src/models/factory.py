@@ -30,3 +30,5 @@ def build_model(name, num_classes=87, pretrained=True, drop_rate=0.0):
         return MODELS[name](num_classes=num_classes, drop_rate=drop_rate, pretrained=pretrained)
     return timm.create_model(name, pretrained=pretrained, num_classes=num_classes,
                              in_chans=1, drop_rate=drop_rate)
+
+from src.models import custom_cnn, panns, sed  # noqa: E402,F401  (registers our own models)

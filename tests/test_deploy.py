@@ -16,13 +16,14 @@ from src.predict import BirdPredictor
 C = 87
 
 
-@pytest.fixture
-def bundle(tmp_path, monkeypatch):
-    cfg = load_config(overrides=["model.name=resnet18", "model.pretrained=false"])
+@pytest.fixture(params=["resnet18", "sed_effnet_b0"])
+def bundle(request, tmp_path, monkeypatch):
+    name = request.param
+    cfg = load_config(overrides=[f"model.name={name}", "model.pretrained=false"])
     run = tmp_path / "run"
     run.mkdir()
     torch.manual_seed(0)
-    torch.save({"model": build_model("resnet18", C, pretrained=False).state_dict(),
+    torch.save({"model": build_model(name, C, pretrained=False).state_dict(),
                 "config": OmegaConf.to_container(cfg), "species": [f"sp{i}" for i in range(C)],
                 "fold": 0, "epoch": 1}, run / "fold0.pt")
     out = export_bundle(run, tmp_path / "model")
@@ -73,3 +74,12 @@ def test_health_503_when_model_missing(monkeypatch, tmp_path):
     from api.main import app
     assert TestClient(app).get("/health").status_code == 503
     get_predictor.cache_clear()
+
+
+def test_ui_function_and_sed_timeline(bundle, wav):
+    from app.app import run
+    fig, top, timeline = run(str(wav))
+    assert len(top) == 10 and fig is not None
+    sed = (bundle[1] / "meta.json").exists() and OnnxPredictor(bundle[1]).run(
+        np.zeros((1, 128, 501), "f4"))[1] is not None
+    assert (timeline is not None) == sed         # only SED bundles draw the timeline
