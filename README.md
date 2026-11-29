@@ -1,5 +1,8 @@
 # Multi-label Bird Species Classification (NIPS4B 2013)
 
+**Live demo:** <https://bird-species-classification-kq5ndy3osvnjxovwypss67.streamlit.app/> (free Streamlit app: upload a short recording, get the most likely species;
+it sleeps when idle, so the first visit can take a minute).
+
 Given a short wild recording (up to 5 seconds), predict which of **87 species** (77 birds, 9 insects, 1 frog) are calling.
 Several species can call in the same clip, so each species gets its own yes/no probability
 (sigmoid + binary cross-entropy, not softmax). The score is **ROC-AUC**, as in the

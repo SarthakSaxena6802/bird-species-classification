@@ -3,9 +3,9 @@
 You get a public address like `https://<app-name>.streamlit.app` that anyone can open and upload a clip to.
 It needs a free Streamlit account (sign in with GitHub) and the repository to be public.
 
-**Status:** the app was tested on a laptop, including with the real model, a real recording, a bad file and
-a missing model. It has **not** been deployed on Streamlit's servers from here, so the steps below come from
-Streamlit's documentation. With the real 5-fold model the app used about 225 MB after loading and 420 to
+**Status:** deployed and working on Streamlit Community Cloud (November 2026; a test clip gave a spectrogram
+and species chart). It was also tested on a laptop with the real model, a real recording, a bad file and a
+missing model. With the real 5-fold model the app used about 225 MB after loading and 420 to
 480 MB after predictions. Streamlit's forum says apps are guaranteed about 1 GB (up to about 2.7 GB), so
 this should fit. Free apps go to sleep when nobody visits and wake up on the next visit.
 
