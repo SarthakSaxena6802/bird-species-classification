@@ -39,7 +39,7 @@ Test locally first: copy them to `model/`, then `docker build -t bird-api .` and
    API docs at /docs.
    ```
 6. **Track the model with Git LFS** (Hugging Face rejects normal git files over 10 MB, and `model.onnx`
-   is 16 to 25 MB):
+   is about 82 MB, because it holds all 5 fold models):
    ```
    git lfs install
    git lfs track "*.onnx"
@@ -65,6 +65,6 @@ Test locally first: copy them to `model/`, then `docker build -t bird-api .` and
 | Space shows "Application error" | Open the Logs tab and read the last lines. A port mismatch means `app_port: 8000` is missing from the Space README. |
 | Very slow first prediction | The free Space went to sleep and is waking up. Wait about a minute. |
 
-Notes: the free Space has no GPU, which is fine (EfficientNet-B0 answers in about 10 to 20 ms on a laptop CPU).
+Notes: the free Space has no GPU, which is fine (the 5-fold model answers in about 0.1 s on a CPU).
 Hugging Face Spaces is the only host verified in this guide. Render would need the Dockerfile to listen on
 the port Render provides, which has not been tested here.
