@@ -25,7 +25,8 @@
    computer's app, so stop it when you are done. Not tested on this project's machine.
 3. **Google Cloud Run** has an always-free monthly quota and scales to zero, but it needs a Google Cloud
    billing account (a card). Give the container at least 1 GiB of memory. Not tested here.
-4. **Hugging Face Spaces**, only if your account really offers a free CPU Space for Docker. Steps below.
+4. **Streamlit Community Cloud** (free, public link, Python): see [deploy_streamlit.md](deploy_streamlit.md).
+5. **Hugging Face Spaces**, only if your account really offers a free CPU Space for Docker. Steps below.
 
 ---
 

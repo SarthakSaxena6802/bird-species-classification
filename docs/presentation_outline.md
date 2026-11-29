@@ -28,8 +28,8 @@ Everything else below is already true for this project.
     Phycol_call, Serser_call, Parmaj_call).
 11. **Deployment.** ONNX (the 5 fold models averaged into one: 82 MB, about 100 ms per clip on a Colab CPU; one fold alone
     is 16.5 MB and about 10 to 20 ms), int8 tried and **rejected** (changed the outputs by up to 0.82 and was
-    about 3x slower), FastAPI `/predict` and `/health`, Gradio UI, Docker. The demo runs locally (a free public
-    host was not available; optionally a temporary tunnel link, see docs/deploy_hf_spaces.md).
+    about 3x slower), FastAPI `/predict` and `/health`, Gradio UI, Docker. The demo runs locally, and as a Streamlit
+    app on Streamlit Community Cloud (docs/deploy_streamlit.md).
 12. **Limits and next steps.** Clips may share recording sessions (scores may be optimistic); no error bars;
     ensemble chosen after seeing scores; PANNs not tuned; test set scored only on Kaggle. Next: more
     seeds for error bars, tune PANNs, per-species thresholds, Grad-CAM in the UI.

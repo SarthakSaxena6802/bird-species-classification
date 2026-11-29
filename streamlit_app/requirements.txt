@@ -1,0 +1,8 @@
+# Runtime only, for Streamlit Community Cloud. No torch: the model runs on onnxruntime.
+streamlit
+numpy
+librosa
+soundfile
+omegaconf
+matplotlib
+onnxruntime
