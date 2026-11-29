@@ -84,4 +84,5 @@ def test_ui_function_and_sed_timeline(bundle, wav):
     assert len(top) == 10 and fig is not None
     sed = (bundle[1] / "meta.json").exists() and OnnxPredictor(bundle[1]).run(
         np.zeros((1, 128, 501), "f4"))[1] is not None
-    assert (timeline is not None) == sed         # only SED bundles draw the timeline
+    assert timeline.visible == sed               # only SED bundles show the timeline panel
+    assert (timeline.value is not None) == sed

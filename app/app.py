@@ -39,14 +39,15 @@ def run(audio_path):
         ax.set(xlabel="Time (s)", ylabel="Probability calling", ylim=(0, 1))
         ax.legend()
         timeline.tight_layout()
-    return fig, dict(list(probs.items())[:10]), timeline
+    # The timeline panel is hidden unless the model can draw it (only SED models can).
+    return fig, dict(list(probs.items())[:10]), gr.Plot(value=timeline, visible=timeline is not None)
 
 
 demo = gr.Interface(
     run,
     gr.Audio(type="filepath", label="Bird recording (up to 5 s is used)"),
     [gr.Plot(label="Spectrogram"), gr.Label(num_top_classes=10, label="Most likely species"),
-     gr.Plot(label="When each top species calls (SED models only)")],
+     gr.Plot(label="When each top species calls", visible=False)],
     title="Bird species detector (NIPS4B, 87 classes)",
     description="Upload a short wild recording. The model estimates how likely each of 87 birds, "
                 "insects and frogs is to be calling in it.",
