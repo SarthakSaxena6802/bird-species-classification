@@ -1,5 +1,7 @@
 # Presentation outline and demo-video script
 
+A ready-made 12-slide deck built from this outline is in `docs/presentation.pptx` (editable, native charts, speaker notes on every slide). The outline below stays as the reference for what each slide says. Add your team names on the title slide.
+
 Fill every `[ ]` with the final numbers from the README results table after `python -m src.run_all`.
 Everything else below is already true for this project.
 
