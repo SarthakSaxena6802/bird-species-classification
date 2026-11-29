@@ -9,11 +9,11 @@ Everything else below is already true for this project.
 2. **The problem.** A microphone in a forest; which of 87 animals (77 birds, 9 insects, 1 frog) are calling?
    A clip can hold several or none. Score: ROC-AUC. Show one real spectrogram.
 3. **Why it is hard.** Only 687 labelled clips; 7 to 20 clips per species; 100 clips have no animal; weak
-   labels (we know *which* species, not *when*); noisy recordings. (From Verni's EDA charts.)
+   labels (we know *which* species, not *when*); noisy recordings. (From the EDA notebook charts.)
 4. **Pipeline.** Audio -> spectrogram -> model -> 87 probabilities -> explanation -> API -> UI -> Docker.
    One diagram.
 5. **Data preparation.** 5 s clips at 32 kHz, 128 mel bins, exact-zero padding, 5-fold multi-label
-   stratified split (every species in every fold). Show Shreya's before/after cleaning pictures.
+   stratified split (every species in every fold). Show the before/after cleaning pictures.
 6. **Baseline.** MFCC summary features + Random Forest: micro AUC **0.9275**. Sanity checks: shuffled labels
    0.48, no-audio prior 0.57, so the signal is real and the bar is high.
 7. **Models.** EfficientNet-B0 (ImageNet), SED (attention), PANNs (AudioSet), ResNet18, custom CNN.
