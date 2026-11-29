@@ -1,9 +1,11 @@
 """Compare runs (CNNs, baselines), ensemble them, and find the weak species.
 
     python -m src.eval.compare                                   # table of every run in outputs/
-    python -m src.eval.compare --ensemble effb0_cv panns_cv      # average those runs' predictions
+    python -m src.eval.compare --ensemble effb0_cv sed_cv        # average those runs' predictions
+                                                                 # (repeat --ensemble for several ensembles)
     python -m src.eval.compare --per-class effb0_cv              # per-species AUC / AP / best F1
     python -m src.eval.compare --write docs/results.md           # save the table as markdown
+    python -m src.eval.compare --readme README.md                # put the table into the README results block
 
 Scores are out-of-fold: each clip is predicted by a model that never saw it in training.
 """
@@ -18,6 +20,8 @@ from sklearn.metrics import average_precision_score, precision_recall_curve, roc
 from src.config import load_config
 from src.data.labels import labels_from_config
 from src.eval.metrics import compute_metrics
+
+README_START, README_END = "<!-- RESULTS:START -->", "<!-- RESULTS:END -->"
 
 
 def load_oof(run_dir):
@@ -40,6 +44,15 @@ def results_table(oofs, labels):
     return pd.DataFrame(rows).sort_values("micro_auc", ascending=False).reset_index(drop=True)
 
 
+def update_readme(path, table_md):
+    """Replace what is between the RESULTS markers in the README with the table."""
+    text = Path(path).read_text(encoding="utf-8")
+    assert README_START in text and README_END in text, f"{path} has no results block"
+    head, rest = text.split(README_START, 1)
+    tail = rest.split(README_END, 1)[1]
+    Path(path).write_text(f"{head}{README_START}\n{table_md}\n{README_END}{tail}", encoding="utf-8")
+
+
 def per_class(oof, labels):
     """Per-species AUC, average precision and best-threshold F1, worst species first (error analysis)."""
     y = labels.loc[oof.index]
@@ -55,26 +68,32 @@ def per_class(oof, labels):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("--ensemble", nargs="+", metavar="RUN", help="average these runs' predictions")
+    p.add_argument("--ensemble", nargs="+", action="append", metavar="RUN",
+                   help="average these runs' predictions (repeat the flag for several ensembles)")
     p.add_argument("--per-class", metavar="RUN", help="per-species table for one run (or 'ensemble')")
     p.add_argument("--write", metavar="FILE", help="also save the table as markdown")
+    p.add_argument("--readme", metavar="FILE", help="put the table into this README's results block")
     args = p.parse_args()
 
     cfg = load_config()
     labels = labels_from_config(cfg)
     names = complete_runs(cfg.paths.output_dir, cfg.cv.n_folds)
     oofs = {n: load_oof(Path(cfg.paths.output_dir) / n) for n in names}
-    ens = None
-    if args.ensemble:
-        ens = sum(oofs[n] for n in args.ensemble) / len(args.ensemble)
-        oofs["ensemble: " + " + ".join(args.ensemble)] = ens
+    ens = None                                   # the first ensemble, used by --per-class ensemble
+    for group in args.ensemble or []:
+        missing = [n for n in group if n not in oofs]
+        assert not missing, f"runs not found (or not all 5 folds done): {missing}; have {names}"
+        avg = sum(oofs[n] for n in group) / len(group)
+        oofs["ensemble: " + " + ".join(group)] = avg
+        ens = avg if ens is None else ens
 
-    table = results_table(oofs, labels)
-    text = table.to_markdown(index=False, floatfmt=".4f")
+    text = results_table(oofs, labels).to_markdown(index=False, floatfmt=".4f")
     print(text)
     if args.write:
         Path(args.write).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.write).write_text("# Results (5-fold CV, out-of-fold)\n\n" + text + "\n")
+        Path(args.write).write_text("# Results (5-fold CV, out-of-fold)\n\n" + text + "\n", encoding="utf-8")
+    if args.readme:
+        update_readme(args.readme, text)
     if args.per_class:
         oof = ens if args.per_class == "ensemble" else oofs[args.per_class]
         report = per_class(oof, labels)

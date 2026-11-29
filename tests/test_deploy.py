@@ -66,6 +66,8 @@ def test_api(bundle, wav):
     with open(wav, "rb") as f:
         assert client.post("/predict?top_k=0", files={"file": ("c.wav", f)}).status_code == 422
     assert client.get("/ui/").status_code == 200
+    root = client.get("/", follow_redirects=False)
+    assert root.status_code in (302, 307) and root.headers["location"] == "/ui"
 
 
 def test_health_503_when_model_missing(monkeypatch, tmp_path):
