@@ -1,5 +1,7 @@
 """ONNX export -> OnnxPredictor -> FastAPI -> UI, on a tiny random model (no training needed)."""
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 import soundfile as sf
@@ -86,3 +88,30 @@ def test_ui_function_and_sed_timeline(bundle, wav):
         np.zeros((1, 128, 501), "f4"))[1] is not None
     assert timeline.visible == sed               # only SED bundles show the timeline panel
     assert (timeline.value is not None) == sed
+
+
+def test_streamlit_app_upload_and_errors(bundle, wav, monkeypatch):
+    import streamlit as st
+    from streamlit.testing.v1 import AppTest
+
+    APP = str(Path(__file__).resolve().parents[1] / "streamlit_app" / "app.py")
+
+    st.cache_resource.clear()
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert not at.exception and at.title[0].value == "Bird species detector"
+
+    at.file_uploader[0].upload("clip.wav", wav.read_bytes(), "audio/wav").run()
+    assert not at.exception and not at.error
+    has_timeline = OnnxPredictor(bundle[1]).run(np.zeros((1, 128, 501), "f4"))[1] is not None
+    assert [s.value for s in at.subheader] == ["Spectrogram", "Most likely species"] + (
+        ["When each top species calls"] if has_timeline else [])
+
+    at.file_uploader[0].upload("bad.wav", b"not audio at all", "audio/wav").run()
+    assert not at.exception and "Could not read this audio file" in at.error[0].value
+
+    st.cache_resource.clear()
+    monkeypatch.setenv("MODEL_DIR", str(wav.parent / "no-model-here"))
+    monkeypatch.delenv("MODEL_URL_BASE", raising=False)
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert "could not be loaded" in at.error[0].value
+    st.cache_resource.clear()

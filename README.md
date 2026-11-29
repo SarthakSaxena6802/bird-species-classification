@@ -229,6 +229,7 @@ src/predict.py             [x] predict(audio_path) from PyTorch checkpoints, Kag
 src/export_onnx.py         [x] checkpoints -> one ONNX model (+ int8 comparison)
 src/onnx_predict.py        [x] inference from the ONNX bundle (no torch)
 api/main.py                [x] FastAPI: POST /predict, GET /health, UI at /ui
+streamlit_app/             [x] Streamlit version of the demo (free hosting on Streamlit Community Cloud)
 app/app.py                 [x] Gradio demo
 Dockerfile                 [x] API + UI in one container
 notebooks/                 [x] 01_eda.ipynb, colab_train.ipynb
@@ -255,6 +256,7 @@ python -m src.eval.gradcam --run outputs/effb0_cv --audio clip.wav --out cam.png
 python -m src.predict --run outputs/effb0_cv --submission     # Kaggle CSV for the 1000 test clips
 python -m src.export_onnx --run outputs/effb0_cv --out model  # ONNX bundle in ./model
 uvicorn api.main:app --port 8000              # API: /docs, /health, /predict   UI: /ui
+streamlit run streamlit_app/app.py            # the Streamlit demo (guide: docs/deploy_streamlit.md)
 python -m app.app                             # or the Gradio UI alone (port 7860)
 docker build -t bird-api . && docker run -p 8000:8000 bird-api
 ```
